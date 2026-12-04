@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Таймер Катрин</title>
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#8e6fe6">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Таймер">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: warm and calm, for a 9-year-old at her desk; few words, big targets.
+   IDEA: the classic desk timer whose red disk disappears as time runs out.
+   PICTURE: the dial itself, large, at the top.
+   COLOUR and TYPE: warm paper ground, tomato-red disk, gold stars; Rubik (Cyrillic + Hebrew).
+   LAYOUT: dial and controls side by side when wide, stacked on a phone; week of stars and log below. */
+:root{color-scheme:light dark;
+--bg:light-dark(#fbf6ee,#14161b);--ink:light-dark(#1f1c19,#f2eee7);--muted:light-dark(#6d655c,#a49e95);
+--face:light-dark(#ffffff,#20232a);--line:light-dark(#e7dccd,#343843);--red:#e4473a;--red2:light-dark(#b8362b,#ff6a5c);
+--gold:#f2b400;--chip:light-dark(#f1e8db,#2a2e37);--on:#fff}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+/* Цвет таймера: выбирается кнопками, хранится в kt-color. */
+:root[data-color=purple]{--red:#b69df8;--red2:#8e6fe6;--on:#24164a;--bg:light-dark(#f7f3fe,#16131d);--chip:light-dark(#ece4fb,#2a2540);--line:light-dark(#e3d9f6,#3a3450)}
+:root[data-color=blue]{--red:#4a90e2;--red2:light-dark(#2f6fbf,#7fb2f0);--bg:light-dark(#f2f7fd,#13161c);--chip:light-dark(#e3eefa,#26303d)}
+:root[data-color=green]{--red:#3fa76a;--red2:light-dark(#2c7d4e,#6fd398);--bg:light-dark(#f2faf5,#131814);--chip:light-dark(#e1f2e8,#25342b)}
+:root[data-color=pink]{--red:#f28bb8;--red2:#d9659a;--on:#3a0f22;--bg:light-dark(#fdf3f8,#1b1418);--chip:light-dark(#fae3ee,#3a2631)}
+.colors{display:flex;flex-wrap:wrap;gap:12px}
+.colors button{width:44px;height:44px;border-radius:50%;border:3px solid var(--face);box-shadow:0 0 0 2px var(--line);cursor:pointer;padding:0}
+.colors button[aria-pressed=true]{box-shadow:0 0 0 3px var(--ink)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Rubik,"Segoe UI",Arial,sans-serif;overflow-x:clip}
+.wrap{max-width:1100px;margin:0 auto;padding:clamp(16px,3vw,40px) max(4vw,16px)}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:clamp(12px,2vw,24px)}
+h1{font-size:clamp(28px,4vw,40px);line-height:1.05;margin:0;font-weight:700;text-wrap:balance}
+.lang{display:flex;border:2px solid var(--line);border-radius:999px;overflow:hidden;flex:none}
+.lang button{border:0;background:none;color:var(--muted);font:500 15px Rubik,sans-serif;padding:8px 14px;min-height:44px;min-width:52px;cursor:pointer}
+.lang button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.main{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:clamp(20px,4vw,56px);align-items:center}
+.dial{width:min(100%,460px);aspect-ratio:1;margin:0 auto}
+.dial svg{width:100%;height:100%;display:block;filter:drop-shadow(0 10px 18px rgb(0 0 0 / .12))}
+#ticks{color:var(--muted)}
+.num{font:700 12px Rubik,sans-serif;fill:var(--ink)}
+.hubt{font:700 19px Rubik,sans-serif;fill:var(--ink);font-variant-numeric:tabular-nums}
+.hubs{font:500 8.5px Rubik,sans-serif;fill:var(--muted)}
+.panel{display:flex;flex-direction:column;gap:18px}
+label,.lbl{font-weight:500;font-size:15px;color:var(--muted);display:block;margin-bottom:6px}
+input[type=text]{width:100%;font:500 20px Rubik,sans-serif;padding:12px 14px;border:2px solid var(--line);border-radius:14px;background:var(--face);color:var(--ink)}
+input:focus-visible,button:focus-visible{outline:3px solid var(--red2);outline-offset:2px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.chip{border:0;background:var(--chip);color:var(--ink);font:500 15px Rubik,sans-serif;padding:8px 14px;border-radius:999px;min-height:44px;cursor:pointer}
+.mins{display:flex;flex-wrap:wrap;gap:8px}
+.mins button{flex:1 1 0;min-width:60px;min-height:52px;border:2px solid var(--line);background:var(--face);color:var(--ink);font:700 20px Rubik,sans-serif;border-radius:14px;cursor:pointer}
+.mins button[aria-pressed=true]{border-color:var(--red);background:var(--red);color:var(--on)}
+.btn{min-height:60px;border:0;border-radius:18px;font:700 22px Rubik,sans-serif;cursor:pointer;padding:0 22px}
+.go{background:var(--red);color:var(--on);box-shadow:0 6px 0 var(--red2);transition:transform .08s,box-shadow .08s}
+.go:active{transform:translateY(3px);box-shadow:0 3px 0 var(--red2)}
+.sec{background:var(--chip);color:var(--ink)}
+.ghost{background:none;color:var(--muted);font-size:16px;font-weight:500;min-height:44px;text-decoration:underline;padding:0 4px;align-self:flex-start}
+.row{display:flex;gap:10px;flex-wrap:wrap}.row .btn{flex:1 1 140px}
+.task{font-size:clamp(24px,3vw,32px);font-weight:700;line-height:1.15;margin:0;overflow-wrap:anywhere}
+.tip{color:var(--muted);font-size:15px;margin:0}
+.done{text-align:center;align-items:center;gap:12px}
+.done .ghost{align-self:center}
+.done h2{font-size:clamp(32px,5vw,48px);margin:0;line-height:1.05}
+.done p{margin:0;font-size:19px}
+.bigstar{width:96px;height:96px}
+[hidden]{display:none!important}
+.band{margin-top:clamp(28px,4vw,48px);border-top:2px solid var(--line);padding-top:clamp(20px,3vw,32px);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(20px,4vw,48px)}
+h3{font-size:20px;margin:0 0 12px}
+.week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;text-align:center}
+.day{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:14px;color:var(--muted)}
+.day.today{color:var(--ink);font-weight:700}
+.stars{display:flex;flex-wrap:wrap;justify-content:center;gap:1px;min-height:26px;max-width:60px}
+.stars svg{width:20px;height:20px}
+.stars.many svg{width:15px;height:15px}
+.sum{margin:12px 0 0;color:var(--muted);font-size:15px}
+.log{list-style:none;margin:0;padding:0;font-size:15px}
+.log li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.log.edit li{grid-template-columns:auto minmax(0,1fr) auto auto}
+.log .x{min-width:44px;min-height:44px;border:0;border-radius:12px;background:var(--chip);color:var(--ink);font:500 22px Rubik,sans-serif;cursor:pointer}
+#lLog{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:manipulation;cursor:default}
+.editbar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:-4px 0 8px;color:var(--muted);font-size:15px}
+.editbar .btn{min-height:44px;font-size:17px;padding:0 16px}
+.toast{position:fixed;inset-inline:0;bottom:max(16px,env(safe-area-inset-bottom));margin:0 auto;width:fit-content;max-width:calc(100% - 32px);display:flex;align-items:center;gap:14px;padding:8px 8px 8px 18px;border-radius:16px;background:var(--ink);color:var(--bg);font-size:16px;box-shadow:0 8px 24px rgb(0 0 0 / .25);z-index:10}
+.toast button{min-height:44px;border:0;border-radius:12px;background:var(--red);color:var(--on);font:700 17px Rubik,sans-serif;padding:0 16px;cursor:pointer}
+.log li.empty{display:block;color:var(--muted);border:0}
+.log .t{color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums}
+.log .m{white-space:nowrap;font-variant-numeric:tabular-nums;text-align:end}
+.log .n{overflow-wrap:anywhere}
+@media(max-width:700px){.main,.band{grid-template-columns:minmax(0,1fr)}.dial{width:min(100%,380px)}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1 id="h1">Таймер Катрин</h1>
+  <div class="lang" role="group" aria-label="Язык / שפה"><button id="lru" type="button" aria-pressed="true">RU</button><button id="lhe" type="button" aria-pressed="false">עב</button></div>
+</header>
+<div class="main">
+  <div class="dial">
+    <svg viewBox="0 0 200 200" role="img" aria-live="off" id="dial">
+      <circle cx="100" cy="100" r="96" style="fill:var(--face);stroke:var(--line)" stroke-width="2"/>
+      <path id="ghost" style="fill:var(--red)" opacity=".18"/>
+      <path id="disk" style="fill:var(--red)"/>
+      <g id="ticks"></g>
+      <circle cx="100" cy="100" r="41" style="fill:var(--face);stroke:var(--line)" stroke-width="1.5"/>
+      <circle cx="100" cy="100" r="35" style="fill:none;stroke:var(--line)" stroke-width="5"/>
+      <path id="sec" style="fill:none;stroke:var(--red2)" stroke-width="5" stroke-linecap="round"/>
+      <text id="hubt" class="hubt" x="100" y="103" text-anchor="middle" direction="ltr">15:00</text>
+      <text id="hubs" class="hubs" x="100" y="116" text-anchor="middle"></text>
+    </svg>
+  </div>
+  <div class="panel">
+    <div id="setup" class="panel">
+      <div>
+        <label for="task" id="lWhat">Что я делаю</label>
+        <input type="text" id="task" maxlength="80" autocomplete="off">
+        <div class="chips" id="chips"></div>
+      </div>
+      <div><span class="lbl" id="lMins">Сколько минут</span><div class="mins" id="mins"></div></div>
+      <button class="btn go" id="start" type="button">Старт</button>
+      <p class="tip" id="tip"></p>
+      <div><span class="lbl" id="lColor"></span><div class="colors" id="colors" role="group"></div></div>
+      <button class="btn ghost" id="sound" type="button"></button>
+    </div>
+    <div id="run" class="panel" hidden>
+      <p class="tip" id="lNow"></p>
+      <p class="task" id="rtask"></p>
+      <div class="row"><button class="btn sec" id="pause" type="button"></button><button class="btn go" id="fin" type="button"></button></div>
+      <button class="btn ghost" id="reset" type="button"></button>
+    </div>
+    <div id="done" class="panel done" hidden>
+      <svg class="bigstar" viewBox="0 0 24 24" aria-hidden="true"><use href="#star" style="fill:var(--gold)"/></svg>
+      <h2 id="dT"></h2>
+      <p id="dX"></p>
+      <p class="tip" id="dS"></p>
+      <button class="btn go" id="again" type="button"></button>
+    </div>
+  </div>
+</div>
+<div class="band">
+  <section><h3 id="lWeek"></h3><div class="week" id="week"></div><p class="sum" id="sum"></p></section>
+  <section><h3 id="lLog"></h3><div class="editbar" id="editbar" hidden><span id="editT"></span><button class="btn sec" id="editDone" type="button"></button></div><ul class="log" id="log"></ul><button class="btn ghost" id="clear" type="button"></button></section>
+</div>
+</div>
+<div class="toast" id="toast" role="status" hidden><span id="toastT"></span><button id="undo" type="button" hidden></button></div>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><path id="star" d="M12 2.5l2.9 6 6.6.8-4.9 4.6 1.3 6.5L12 17.2l-5.9 3.2 1.3-6.5L2.5 9.3l6.6-.8z"/></defs></svg>
+<script>
+{
+const ruStars=n=>{const a=n%10,b=n%100;return (a===1&&b!==11)?'звезда':(a>=2&&a<=4&&(b<12||b>14))?'звезды':'звёзд'};
+const T={
+ru:{title:'Таймер Катрин',what:'Что я делаю',ph:'Например: математика, стр. 122',
+ chips:['Математика','Иврит','Английский','Наука','Вклеить листы','Собрать рюкзак'],
+ mins:'Сколько минут',start:'Старт',tip:'Телефон — в другую комнату. На столе только задание.',sound:'Проверить звук',
+ now:'Сейчас я делаю',pause:'Пауза',resume:'Дальше',fin:'Я закончила',reset:'Сбросить таймер',
+ doneT:'Готово!',doneX:'Сфотографируй работу и отправь папе.',doneS:e=>e.task+' · '+e.act+' мин',again:'Ещё подход',
+ week:'Звёзды за неделю',sum:(s,m)=>s?s+' '+ruStars(s)+' · '+m+' мин сама':'Пока ни одной. Первый подход — первая звезда.',
+ log:'Последние подходы',empty:'Пока пусто.',clear:'Очистить историю',clearSure:'Точно очистить? Нажми ещё раз',
+ editT:'Правка: × удаляет подход',editDone:'Готово',del:'Удалить подход',deleted:'Подход удалён',undo:'Вернуть',short:'Меньше минуты — не записано',
+ left:'осталось',paused:'пауза',min:'мин',days:['Вс','Пн','Вт','Ср','Чт','Пт','Сб'],noTask:'Моё задание',
+ color:'Цвет таймера',colors:{purple:'Фиолетовый',red:'Красный',blue:'Голубой',green:'Зелёный',pink:'Розовый'}},
+he:{title:'הטיימר של קתרין',what:'מה אני עושה',ph:"למשל: חשבון, עמ' 122",
+ chips:['חשבון','עברית','אנגלית','מדעים','להדביק דפים','לארגן תיק'],
+ mins:'כמה דקות',start:'מתחילה!',tip:'הטלפון בחדר אחר. על השולחן רק המשימה.',sound:'בדיקת צליל',
+ now:'עכשיו אני עושה',pause:'הפסקה',resume:'ממשיכה',fin:'סיימתי',reset:'איפוס הטיימר',
+ doneT:'כל הכבוד!',doneX:'צלמי את העבודה ושלחי לאבא.',doneS:e=>e.task+' · '+e.act+" דק'",again:'עוד סבב',
+ week:'כוכבים השבוע',sum:(s,m)=>s?(s===1?'כוכב אחד':s+' כוכבים')+' · '+m+" דק' לבד":'עוד אין. סבב ראשון – כוכב ראשון.',
+ log:'סבבים אחרונים',empty:'עדיין ריק.',clear:'ניקוי היסטוריה',clearSure:'בטוח? ללחוץ שוב',
+ editT:'עריכה: × מוחק סבב',editDone:'סיום',del:'מחיקת סבב',deleted:'הסבב נמחק',undo:'שחזור',short:'פחות מדקה – לא נשמר',
+ left:'נשאר',paused:'הפסקה',min:"דק'",days:['א׳','ב׳','ג׳','ד׳','ה׳','ו׳','ש׳'],noTask:'המשימה שלי',
+ color:'צבע הטיימר',colors:{purple:'סגול',red:'אדום',blue:'כחול',green:'ירוק',pink:'ורוד'}}};
+const COLORS={purple:'#b69df8',red:'#e4473a',blue:'#4a90e2',green:'#3fa76a',pink:'#f28bb8'};
+const $=id=>document.getElementById(id);
+const mem={};
+const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return k in mem?mem[k]:d}},
+ set(k,v){mem[k]=v;try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const MINS=[10,15,20,25];
+const pad=n=>String(n).padStart(2,'0');
+const key=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const today=()=>key(new Date());
+const hhmm=ts=>{const d=new Date(ts);return pad(d.getHours())+':'+pad(d.getMinutes())};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let lang=store.get('kt-lang','ru'); if(!T[lang])lang='ru';
+let plan=store.get('kt-plan',15); if(!MINS.includes(plan))plan=15;
+let color=store.get('kt-color','purple'); if(!COLORS[color])color='purple';
+let state='setup',endAt=0,left=plan*60000,startedAt=0,cur=null,lastDone=null,lock=null,ac=null,clearArm=false,armTimer=null,editMode=false,undoItem=null,toastTimer=null;
+const t=()=>T[lang];
+// Задание хранится как ввели; готовые кнопки и «Моё задание» показываются на текущем языке.
+function trTask(task,lg){for(const x of ['ru','he']){const i=T[x].chips.indexOf(task);if(i>=0)return T[lg].chips[i];if(task===T[x].noTask)return T[lg].noTask}return task}
+const tr=task=>task?trTask(task,lang):t().noTask;
+
+// Постоянный циферблат, как у настоящих часов: цифры 12, 1…11, круг = 60 минут, деление = минута.
+// Цветной сектор занимает только выбранное время (10 мин = от 12 до 2). Его край идёт по часовой
+// стрелке, как минутная стрелка, и сектор убывает; бледный след показывает, сколько уже прошло.
+// Кольцо вокруг цифр в центре — секунды текущей минуты: полное в начале минуты, его край обходит
+// круг за 60 секунд, как секундная стрелка. Деления лежат поверх сектора, цифры часов — снаружи.
+const TAU=Math.PI*2,pt=(r,a)=>(100+r*Math.sin(a)).toFixed(2)+' '+(100-r*Math.cos(a)).toFixed(2);
+function ticks(){let s='';
+ for(let i=0;i<60;i++){const a=i/60*TAU,big=i%5===0,r1=big?63:67,r2=72;
+  s+='<line x1="'+(100+r1*Math.sin(a)).toFixed(2)+'" y1="'+(100-r1*Math.cos(a)).toFixed(2)+'" x2="'+(100+r2*Math.sin(a)).toFixed(2)+'" y2="'+(100-r2*Math.cos(a)).toFixed(2)+'" stroke="currentColor" stroke-width="'+(big?2:1)+'" stroke-linecap="round" opacity="'+(big?.8:.4)+'"/>'}
+ for(let h=1;h<=12;h++){const a=h/12*TAU;
+  s+='<text class="num" x="'+(100+84.5*Math.sin(a)).toFixed(2)+'" y="'+(100-84.5*Math.cos(a)).toFixed(2)+'" text-anchor="middle" dominant-baseline="central" direction="ltr">'+h+'</text>'}
+ $('ticks').innerHTML=s}
+// Дуга по часовой стрелке от угла a0 до a1 (0 = вверху). sector=true — закрашенный сектор от центра.
+function arc(r,a0,a1,sector){if(a1-a0<=0.0005)return '';
+ if(a1-a0>=TAU-0.0005)return 'M'+pt(r,0)+'A'+r+' '+r+' 0 1 1 '+pt(r,Math.PI)+'A'+r+' '+r+' 0 1 1 '+pt(r,0)+(sector?'Z':'');
+ return (sector?'M100 100L':'M')+pt(r,a0)+'A'+r+' '+r+' 0 '+(a1-a0>Math.PI?1:0)+' 1 '+pt(r,a1)+(sector?'Z':'')}
+function disk(ms){const total=plan*60000;ms=Math.max(0,Math.min(total,ms));
+ const a1=plan/60*TAU,a0=(total-ms)/3600000*TAU;
+ $('ghost').setAttribute('d',arc(73,0,a1,true));
+ $('disk').setAttribute('d',ms>0?arc(73,a0,a1,true):'');
+ const f=ms>0?(((Math.ceil(ms)-1)%60000)+1)/60000:0;
+ $('sec').setAttribute('d',f>0?arc(35,(1-f)*TAU,TAU,false):'')}
+function show(){const L=t(),ms=state==='setup'?plan*60000:left,s=Math.ceil(ms/1000);
+ $('hubt').textContent=Math.floor(s/60)+':'+pad(s%60);
+ $('hubs').textContent=state==='pause'?L.paused:state==='run'?L.left:state==='setup'?L.min:'';
+ disk(state==='setup'?plan*60000:ms);
+ $('dial').setAttribute('aria-label',$('hubt').textContent+' '+$('hubs').textContent)}
+function persist(){store.set('kt-run',(state==='run'||state==='pause')?{state,endAt,left,startedAt,task:cur.task,plan}:null)}
+
+function unlockAudio(){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume()}catch(e){}}
+function chime(){if(!ac)return;try{const t0=ac.currentTime+.05;
+ [659.25,783.99,1046.5,1318.5].forEach((f,i)=>{const o=ac.createOscillator(),g=ac.createGain(),s=t0+i*.3;
+  o.type='sine';o.frequency.value=f;g.gain.setValueAtTime(.0001,s);g.gain.exponentialRampToValueAtTime(.28,s+.02);
+  g.gain.exponentialRampToValueAtTime(.0001,s+1.3);o.connect(g);g.connect(ac.destination);o.start(s);o.stop(s+1.4)})}catch(e){}}
+async function wake(){try{if('wakeLock' in navigator&&!lock){lock=await navigator.wakeLock.request('screen');lock.addEventListener('release',()=>{lock=null})}}catch(e){}}
+function release(){try{if(lock)lock.release()}catch(e){}lock=null}
+
+function start(){unlockAudio();const task=$('task').value.trim();
+ cur={task};startedAt=Date.now();left=plan*60000;endAt=startedAt+left;state='run';persist();wake();render()}
+function pause(){if(state==='run'){left=Math.max(0,endAt-Date.now());state='pause';release()}
+ else if(state==='pause'){unlockAudio();endAt=Date.now()+left;state='run';wake()}
+ persist();render()}
+function finish(full){if(state==='run')left=Math.max(0,endAt-Date.now());
+ // Случайное нажатие: меньше минуты работы не записываем и звезду не даём.
+ if(!full&&plan*60000-left<60000){state='setup';cur=null;persist();release();toast(t().short);render();return}
+ const act=full?plan:Math.max(1,Math.round((plan*60000-left)/60000));
+ const e={d:today(),t:hhmm(startedAt),task:cur?cur.task:'',plan,act,full:!!full};
+ const log=store.get('kt-log',[]);log.unshift(e);store.set('kt-log',log.slice(0,100));
+ lastDone=e;state='done';left=0;persist();release();
+ if(full)chime();try{navigator.vibrate&&navigator.vibrate([250,120,250])}catch(x){}
+ render()}
+function reset(){state='setup';cur=null;persist();release();render()}
+function loop(){if(state!=='run')return;left=Math.max(0,endAt-Date.now());show();if(left<=0)finish(true)}
+
+const STAR='<svg viewBox="0 0 24 24" aria-hidden="true"><use href="#star" style="fill:var(--gold)"/></svg>',
+ STAR0='<svg viewBox="0 0 24 24" aria-hidden="true"><use href="#star" style="fill:none;stroke:var(--line);stroke-width:1.6;stroke-linejoin:round"/></svg>';
+function week(){const L=t(),log=store.get('kt-log',[]),n0=new Date(),td=today();
+ const sun=new Date(n0.getFullYear(),n0.getMonth(),n0.getDate()-n0.getDay());let html='',stars=0,tot=0;
+ for(let i=0;i<7;i++){const d=new Date(sun.getFullYear(),sun.getMonth(),sun.getDate()+i),k=key(d);
+  const es=log.filter(e=>e.d===k),n=es.length;stars+=n;tot+=es.reduce((a,e)=>a+(+e.act||0),0);
+  html+='<div class="day'+(k===td?' today':'')+'"><span>'+esc(L.days[i])+'</span><span class="stars'+(n>6?' many':'')+'" aria-label="'+n+'">'+(n?STAR.repeat(n):STAR0)+'</span></div>'}
+ $('week').innerHTML=html;$('sum').textContent=L.sum(stars,tot)}
+// Правка списка спрятана от случайных нажатий: долгое нажатие на заголовок «Последние подходы».
+function logList(){const L=t(),log=store.get('kt-log',[]);
+ const fd=s=>{const p=String(s).split('-');return p.length===3?p[2]+'.'+p[1]:s};
+ $('log').classList.toggle('edit',editMode);$('editbar').hidden=!editMode;$('editT').textContent=L.editT;$('editDone').textContent=L.editDone;
+ $('log').innerHTML=log.length?log.slice(0,editMode?30:8).map((e,i)=>'<li><span class="t">'+esc(fd(e.d))+' '+esc(e.t)+'</span><span class="n">'+esc(tr(e.task))+'</span><span class="m">'+esc(e.act)+'/'+esc(e.plan)+' '+esc(L.min)+(e.full?' ★':'')+'</span>'+(editMode?'<button class="x" type="button" data-i="'+i+'" aria-label="'+esc(L.del)+'" title="'+esc(L.del)+'">×</button>':'')+'</li>').join(''):'<li class="empty">'+esc(L.empty)+'</li>';
+ $('clear').hidden=!(editMode&&log.length);$('clear').textContent=clearArm?L.clearSure:L.clear}
+function toast(text,withUndo){clearTimeout(toastTimer);$('toastT').textContent=text;$('undo').hidden=!withUndo;$('undo').textContent=t().undo;$('toast').hidden=false;
+ toastTimer=setTimeout(()=>{$('toast').hidden=true;undoItem=null},withUndo?10000:4000)}
+function delEntry(i){const log=store.get('kt-log',[]);if(!log[i])return;undoItem={e:log[i],i};log.splice(i,1);store.set('kt-log',log);render();toast(t().deleted,true)}
+function undoDel(){if(!undoItem)return;const log=store.get('kt-log',[]);log.splice(Math.min(undoItem.i,log.length),0,undoItem.e);store.set('kt-log',log.slice(0,100));undoItem=null;clearTimeout(toastTimer);$('toast').hidden=true;render()}
+
+function render(){const L=t(),h=document.documentElement;
+ h.lang=lang;h.dir=lang==='he'?'rtl':'ltr';document.title=L.title;$('h1').textContent=L.title;
+ h.dataset.color=color;$('lColor').textContent=L.color;$('colors').setAttribute('aria-label',L.color);
+ $('colors').innerHTML=Object.keys(COLORS).map(c=>'<button type="button" data-c="'+c+'" style="background:'+COLORS[c]+'" aria-pressed="'+(c===color)+'" aria-label="'+esc(L.colors[c])+'" title="'+esc(L.colors[c])+'"></button>').join('');
+ $('lru').setAttribute('aria-pressed',lang==='ru');$('lhe').setAttribute('aria-pressed',lang==='he');
+ $('lWhat').textContent=L.what;$('task').placeholder=L.ph;
+ $('chips').innerHTML=L.chips.map(c=>'<button class="chip" type="button">'+esc(c)+'</button>').join('');
+ $('lMins').textContent=L.mins;
+ $('mins').innerHTML=MINS.map(m=>'<button type="button" data-m="'+m+'" aria-pressed="'+(m===plan)+'">'+m+'</button>').join('');
+ $('start').textContent=L.start;$('tip').textContent=L.tip;$('sound').textContent=L.sound;
+ $('lNow').textContent=L.now;$('rtask').textContent=cur?tr(cur.task):'';
+ $('pause').textContent=state==='pause'?L.resume:L.pause;$('fin').textContent=L.fin;$('reset').textContent=L.reset;
+ $('dT').textContent=L.doneT;$('dX').textContent=L.doneX;$('dS').textContent=lastDone?L.doneS({task:tr(lastDone.task),act:lastDone.act}):'';$('again').textContent=L.again;
+ $('setup').hidden=state!=='setup';$('run').hidden=!(state==='run'||state==='pause');$('done').hidden=state!=='done';
+ $('lWeek').textContent=L.week;$('lLog').textContent=L.log;
+ ticks();week();logList();show()}
+
+function setLang(lg){lang=lg;store.set('kt-lang',lang);const v=$('task').value.trim();
+ if(v){const nv=trTask(v,lang);$('task').value=nv;store.set('kt-task',nv)}render()}
+$('lru').addEventListener('click',()=>setLang('ru'));
+$('lhe').addEventListener('click',()=>setLang('he'));
+$('chips').addEventListener('click',e=>{const b=e.target.closest('.chip');if(b){$('task').value=b.textContent;store.set('kt-task',b.textContent)}});
+$('task').addEventListener('input',()=>store.set('kt-task',$('task').value));
+$('task').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();start()}});
+$('mins').addEventListener('click',e=>{const b=e.target.closest('button[data-m]');if(b){plan=+b.dataset.m;store.set('kt-plan',plan);render()}});
+$('colors').addEventListener('click',e=>{const b=e.target.closest('button[data-c]');if(b){color=b.dataset.c;store.set('kt-color',color);render()}});
+$('start').addEventListener('click',start);
+$('sound').addEventListener('click',()=>{unlockAudio();chime()});
+$('pause').addEventListener('click',pause);
+$('fin').addEventListener('click',()=>finish(false));
+$('reset').addEventListener('click',reset);
+$('again').addEventListener('click',()=>{state='setup';render();$('task').focus()});
+$('clear').addEventListener('click',()=>{clearTimeout(armTimer);
+ if(!clearArm){clearArm=true;armTimer=setTimeout(()=>{clearArm=false;logList()},4000)}
+ else{clearArm=false;store.set('kt-log',[])}
+ render()});
+$('log').addEventListener('click',e=>{const b=e.target.closest('button.x');if(b)delEntry(+b.dataset.i)});
+$('undo').addEventListener('click',undoDel);
+$('editDone').addEventListener('click',()=>{editMode=false;clearArm=false;render()});
+{let lp=null;const h=$('lLog'),stop=()=>{clearTimeout(lp);lp=null};
+ h.addEventListener('pointerdown',()=>{stop();lp=setTimeout(()=>{lp=null;editMode=!editMode;clearArm=false;try{navigator.vibrate&&navigator.vibrate(40)}catch(x){}render()},700)});
+ ['pointerup','pointerleave','pointercancel'].forEach(ev=>h.addEventListener(ev,stop));
+ h.addEventListener('contextmenu',e=>e.preventDefault())}
+document.addEventListener('keydown',e=>{if(e.code!=='Space'||e.target.closest('input,button'))return;e.preventDefault();
+ if(state==='setup')start();else if(state==='run'||state==='pause')pause()});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){if(state==='run')wake();loop()}});
+
+const saved=store.get('kt-run',null);
+if(saved&&MINS.includes(saved.plan)){plan=saved.plan;cur={task:saved.task};startedAt=saved.startedAt;
+ if(saved.state==='pause'){state='pause';left=saved.left}else{state='run';endAt=saved.endAt;left=Math.max(0,endAt-Date.now());wake()}}
+$('task').value=store.get('kt-task','');
+ticks();render();setInterval(loop,100);
+}
+</script>
+<script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js'))</script>
+</body>
+</html>
