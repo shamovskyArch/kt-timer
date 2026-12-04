@@ -166,7 +166,8 @@ h3{font-size:20px;margin:0 0 12px}
 const ruStars=n=>{const a=n%10,b=n%100;return (a===1&&b!==11)?'звезда':(a>=2&&a<=4&&(b<12||b>14))?'звезды':'звёзд'};
 const T={
 ru:{title:'Таймер Катрин',what:'Что я делаю',ph:'Например: математика, стр. 122',
- chips:['Математика','Иврит','Английский','Наука','Вклеить листы','Собрать рюкзак'],
+ // Предметы — как в приложении-кнопках (вкладка «Предметы»), в том же порядке; по индексу совпадают с ивритом.
+ chips:['Иврит','Математика','Геометрия','Английский','Наука','Тора','Наследие','Космос','Актуальные события','Тело и душа','Клуб чтения','Чтение','Инд. программа','משימה מתוקשבת (חנוכה)','Физкультура','Час рассвета','Классный час','Вклеить листы','Собрать рюкзак'],
  mins:'Сколько минут',start:'Старт',tip:'Телефон — в другую комнату. На столе только задание.',sound:'Проверить звук',
  now:'Сейчас я делаю',pause:'Пауза',resume:'Дальше',fin:'Я закончила',reset:'Сбросить таймер',
  doneT:'Готово!',doneX:'Сфотографируй работу и отправь папе.',doneS:e=>e.task+' · '+e.act+' мин',again:'Ещё подход',
@@ -176,7 +177,7 @@ ru:{title:'Таймер Катрин',what:'Что я делаю',ph:'Напри
  left:'осталось',paused:'пауза',min:'мин',days:['Вс','Пн','Вт','Ср','Чт','Пт','Сб'],noTask:'Моё задание',
  color:'Цвет таймера',lgM:'минуты',lgH:'часы',lgS:'секунды',colors:{purple:'Фиолетовый',red:'Красный',blue:'Голубой',green:'Зелёный',pink:'Розовый'}},
 he:{title:'הטיימר של קתרין',what:'מה אני עושה',ph:"למשל: חשבון, עמ' 122",
- chips:['חשבון','עברית','אנגלית','מדעים','להדביק דפים','לארגן תיק'],
+ chips:['עברית','מתמטיקה','גאומטריה','אנגלית','מדעים','תורה','מורשת','לומדים חלל','אקטואליה','גוף ונפש','מועדון קריאה','קריאה','תח"י','משימה מתוקשבת (חנוכה)','חינוך גופני','שעת זריחה','חינוך חברתי','להדביק דפים','לארגן תיק'],
  mins:'כמה דקות',start:'מתחילה!',tip:'הטלפון בחדר אחר. על השולחן רק המשימה.',sound:'בדיקת צליל',
  now:'עכשיו אני עושה',pause:'הפסקה',resume:'ממשיכה',fin:'סיימתי',reset:'איפוס הטיימר',
  doneT:'כל הכבוד!',doneX:'צלמי את העבודה ושלחי לאבא.',doneS:e=>e.task+' · '+e.act+" דק'",again:'עוד סבב',
@@ -190,7 +191,7 @@ const $=id=>document.getElementById(id);
 const mem={};
 const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return k in mem?mem[k]:d}},
  set(k,v){mem[k]=v;try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
-const MINS=[10,15,20,25];
+const MINS=[10,15,20,25,30];
 const pad=n=>String(n).padStart(2,'0');
 const key=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
 const today=()=>key(new Date());
@@ -202,7 +203,7 @@ let color=store.get('kt-color','purple'); if(!COLORS[color])color='purple';
 let state='setup',endAt=0,left=plan*60000,startedAt=0,cur=null,lastDone=null,lock=null,ac=null,clearArm=false,armTimer=null,editMode=false,undoItem=null,toastTimer=null;
 const t=()=>T[lang];
 // Задание хранится как ввели; готовые кнопки и «Моё задание» показываются на текущем языке.
-function trTask(task,lg){for(const x of ['ru','he']){const i=T[x].chips.indexOf(task);if(i>=0)return T[lg].chips[i];if(task===T[x].noTask)return T[lg].noTask}return task}
+function trTask(task,lg){if(task==='חשבון')task='מתמטיקה';for(const x of ['ru','he']){const i=T[x].chips.indexOf(task);if(i>=0)return T[lg].chips[i];if(task===T[x].noTask)return T[lg].noTask}return task}
 const tr=task=>task?trTask(task,lang):t().noTask;
 
 // Постоянный циферблат, как у настоящих часов: цифры 12, 1…11, круг = 60 минут, деление = минута.
