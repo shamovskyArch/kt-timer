@@ -46,7 +46,12 @@ h1{font-size:clamp(28px,4vw,40px);line-height:1.05;margin:0;font-weight:700;text
 .dial{width:min(100%,460px);aspect-ratio:1;margin:0 auto}
 .dial svg{width:100%;height:100%;display:block;filter:drop-shadow(0 10px 18px rgb(0 0 0 / .12))}
 #ticks{color:var(--muted)}
-.num{font:700 12px Rubik,sans-serif;fill:var(--ink)}
+.hr{font:700 12px Rubik,sans-serif;fill:var(--ink);paint-order:stroke;stroke:var(--face);stroke-width:2.5px;stroke-linejoin:round}
+.mn{font:600 8.5px Rubik,sans-serif;fill:color-mix(in srgb,var(--red2) 75%,var(--ink))}
+.legend{display:flex;justify-content:center;flex-wrap:wrap;gap:6px 22px;margin:12px 0 0;font-size:16px;color:var(--muted)}
+.legend span{display:inline-flex;align-items:center;gap:6px}.legend b{direction:ltr}
+.legend .ls svg{width:18px;height:18px}
+.legend .lm b{color:color-mix(in srgb,var(--red2) 75%,var(--ink))}.legend .lh b{color:var(--ink)}
 .hubt{font:700 19px Rubik,sans-serif;fill:var(--ink);font-variant-numeric:tabular-nums}
 .hubs{font:500 8.5px Rubik,sans-serif;fill:var(--muted)}
 .panel{display:flex;flex-direction:column;gap:18px}
@@ -105,6 +110,7 @@ h3{font-size:20px;margin:0 0 12px}
   <div class="lang" role="group" aria-label="Язык / שפה"><button id="lru" type="button" aria-pressed="true">RU</button><button id="lhe" type="button" aria-pressed="false">עב</button></div>
 </header>
 <div class="main">
+  <div>
   <div class="dial">
     <svg viewBox="0 0 200 200" role="img" aria-live="off" id="dial">
       <circle cx="100" cy="100" r="96" style="fill:var(--face);stroke:var(--line)" stroke-width="2"/>
@@ -117,6 +123,8 @@ h3{font-size:20px;margin:0 0 12px}
       <text id="hubt" class="hubt" x="100" y="103" text-anchor="middle" direction="ltr">15:00</text>
       <text id="hubs" class="hubs" x="100" y="116" text-anchor="middle"></text>
     </svg>
+  </div>
+  <p class="legend" id="legend"></p>
   </div>
   <div class="panel">
     <div id="setup" class="panel">
@@ -166,7 +174,7 @@ ru:{title:'Таймер Катрин',what:'Что я делаю',ph:'Напри
  log:'Последние подходы',empty:'Пока пусто.',clear:'Очистить историю',clearSure:'Точно очистить? Нажми ещё раз',
  editT:'Правка: × удаляет подход',editDone:'Готово',del:'Удалить подход',deleted:'Подход удалён',undo:'Вернуть',short:'Меньше минуты — не записано',
  left:'осталось',paused:'пауза',min:'мин',days:['Вс','Пн','Вт','Ср','Чт','Пт','Сб'],noTask:'Моё задание',
- color:'Цвет таймера',colors:{purple:'Фиолетовый',red:'Красный',blue:'Голубой',green:'Зелёный',pink:'Розовый'}},
+ color:'Цвет таймера',lgM:'минуты',lgH:'часы',lgS:'секунды',colors:{purple:'Фиолетовый',red:'Красный',blue:'Голубой',green:'Зелёный',pink:'Розовый'}},
 he:{title:'הטיימר של קתרין',what:'מה אני עושה',ph:"למשל: חשבון, עמ' 122",
  chips:['חשבון','עברית','אנגלית','מדעים','להדביק דפים','לארגן תיק'],
  mins:'כמה דקות',start:'מתחילה!',tip:'הטלפון בחדר אחר. על השולחן רק המשימה.',sound:'בדיקת צליל',
@@ -176,7 +184,7 @@ he:{title:'הטיימר של קתרין',what:'מה אני עושה',ph:"למש�
  log:'סבבים אחרונים',empty:'עדיין ריק.',clear:'ניקוי היסטוריה',clearSure:'בטוח? ללחוץ שוב',
  editT:'עריכה: × מוחק סבב',editDone:'סיום',del:'מחיקת סבב',deleted:'הסבב נמחק',undo:'שחזור',short:'פחות מדקה – לא נשמר',
  left:'נשאר',paused:'הפסקה',min:"דק'",days:['א׳','ב׳','ג׳','ד׳','ה׳','ו׳','ש׳'],noTask:'המשימה שלי',
- color:'צבע הטיימר',colors:{purple:'סגול',red:'אדום',blue:'כחול',green:'ירוק',pink:'ורוד'}}};
+ color:'צבע הטיימר',lgM:'דקות',lgH:'שעות',lgS:'שניות',colors:{purple:'סגול',red:'אדום',blue:'כחול',green:'ירוק',pink:'ורוד'}}};
 const COLORS={purple:'#b69df8',red:'#e4473a',blue:'#4a90e2',green:'#3fa76a',pink:'#f28bb8'};
 const $=id=>document.getElementById(id);
 const mem={};
@@ -203,11 +211,15 @@ const tr=task=>task?trTask(task,lang):t().noTask;
 // Кольцо вокруг цифр в центре — секунды текущей минуты: полное в начале минуты, его край обходит
 // круг за 60 секунд, как секундная стрелка. Деления лежат поверх сектора, цифры часов — снаружи.
 const TAU=Math.PI*2,pt=(r,a)=>(100+r*Math.sin(a)).toFixed(2)+' '+(100-r*Math.cos(a)).toFixed(2);
-function ticks(){let s='';
- for(let i=0;i<60;i++){const a=i/60*TAU,big=i%5===0,r1=big?63:67,r2=72;
+// Два слоя цифр, как на учебных часах: снаружи минуты (0, 5, 10 … 55) цветом таймера,
+// внутри часы 1–12. Деления свисают с линии между ними; сектор доходит до этой линии.
+function ticks(){let s='<circle cx="100" cy="100" r="80.5" fill="none" stroke="currentColor" stroke-width="1" opacity=".45"/>';
+ for(let m=0;m<60;m+=5){const a=m/60*TAU;
+  s+='<text class="mn" x="'+(100+88.5*Math.sin(a)).toFixed(2)+'" y="'+(100-88.5*Math.cos(a)).toFixed(2)+'" text-anchor="middle" dominant-baseline="central" direction="ltr">'+m+'</text>'}
+ for(let i=0;i<60;i++){const a=i/60*TAU,big=i%5===0,r1=big?72:76,r2=80.5;
   s+='<line x1="'+(100+r1*Math.sin(a)).toFixed(2)+'" y1="'+(100-r1*Math.cos(a)).toFixed(2)+'" x2="'+(100+r2*Math.sin(a)).toFixed(2)+'" y2="'+(100-r2*Math.cos(a)).toFixed(2)+'" stroke="currentColor" stroke-width="'+(big?2:1)+'" stroke-linecap="round" opacity="'+(big?.8:.4)+'"/>'}
  for(let h=1;h<=12;h++){const a=h/12*TAU;
-  s+='<text class="num" x="'+(100+84.5*Math.sin(a)).toFixed(2)+'" y="'+(100-84.5*Math.cos(a)).toFixed(2)+'" text-anchor="middle" dominant-baseline="central" direction="ltr">'+h+'</text>'}
+  s+='<text class="hr" x="'+(100+61*Math.sin(a)).toFixed(2)+'" y="'+(100-61*Math.cos(a)).toFixed(2)+'" text-anchor="middle" dominant-baseline="central" direction="ltr">'+h+'</text>'}
  $('ticks').innerHTML=s}
 // Дуга по часовой стрелке от угла a0 до a1 (0 = вверху). sector=true — закрашенный сектор от центра.
 function arc(r,a0,a1,sector){if(a1-a0<=0.0005)return '';
@@ -215,8 +227,8 @@ function arc(r,a0,a1,sector){if(a1-a0<=0.0005)return '';
  return (sector?'M100 100L':'M')+pt(r,a0)+'A'+r+' '+r+' 0 '+(a1-a0>Math.PI?1:0)+' 1 '+pt(r,a1)+(sector?'Z':'')}
 function disk(ms){const total=plan*60000;ms=Math.max(0,Math.min(total,ms));
  const a1=plan/60*TAU,a0=(total-ms)/3600000*TAU;
- $('ghost').setAttribute('d',arc(73,0,a1,true));
- $('disk').setAttribute('d',ms>0?arc(73,a0,a1,true):'');
+ $('ghost').setAttribute('d',arc(80,0,a1,true));
+ $('disk').setAttribute('d',ms>0?arc(80,a0,a1,true):'');
  const f=ms>0?(((Math.ceil(ms)-1)%60000)+1)/60000:0;
  $('sec').setAttribute('d',f>0?arc(35,(1-f)*TAU,TAU,false):'')}
 function show(){const L=t(),ms=state==='setup'?plan*60000:left,s=Math.ceil(ms/1000);
@@ -284,6 +296,7 @@ function render(){const L=t(),h=document.documentElement;
  $('pause').textContent=state==='pause'?L.resume:L.pause;$('fin').textContent=L.fin;$('reset').textContent=L.reset;
  $('dT').textContent=L.doneT;$('dX').textContent=L.doneX;$('dS').textContent=lastDone?L.doneS({task:tr(lastDone.task),act:lastDone.act}):'';$('again').textContent=L.again;
  $('setup').hidden=state!=='setup';$('run').hidden=!(state==='run'||state==='pause');$('done').hidden=state!=='done';
+ $('legend').innerHTML='<span class="lh"><b dir="ltr">1 2 3</b>'+esc(L.lgH)+'</span><span class="lm"><b dir="ltr">5 10 15</b>'+esc(L.lgM)+'</span><span class="ls"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7" fill="none" style="stroke:var(--line)" stroke-width="3"/><path d="M10 3A7 7 0 1 1 3 10" fill="none" style="stroke:var(--red2)" stroke-width="3" stroke-linecap="round"/></svg>'+esc(L.lgS)+'</span>';
  $('lWeek').textContent=L.week;$('lLog').textContent=L.log;
  ticks();week();logList();show()}
 
